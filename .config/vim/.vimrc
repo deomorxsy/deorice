@@ -480,6 +480,10 @@ lua << trim EOF
 
 vim.command([[
 
+local regexxer = require("")
+
+if not (regexxer)
+
 if _VERSION == 'Lua 5.1' or _VERSION == 'Lua 5.2' then
 	error('lpeg.vim needs Lua 5.3 or newer')
 	return nil
@@ -511,6 +515,25 @@ endfunction
 "" ==========================
 "" import AllCustomHighlighter
 "" for syntax highlighting
+function! AllCustomHighlighter()
+    import "./after/syntax/all.vim"
+endfunction
 
-import "./after/syntax/all.vim"
+"" =======================
+"" each newline is a space btw.
+"" arch: extra/telegram-desktop 7.4.0-1
+function! NewTlgMsgAutoformat()
+" :%s/^\[\([0-9][0-9]\) \([0-9][0-9]\) \([0-9][0-9][0-9][0-9]\) \([0-9][0-9]:[0-9][0-9]\)\] ;:/\r#### ```;, [\1\/\2\/\3 \4\]```\r\r/g
+
+    vim.command([[
+
+        :%s/^\[
+                \([0-9][0-9]\) [::space::] "1
+                \([0-9][0-9]\) [::space::] "2
+                \([0-9][0-9][0-9][0-9]\) [::space::] "3
+                \([0-9][0-9]:[0-9][0-9]\) [::space:: ] "4
+                \] ;:/\r#### ```\1\/\2\/\3 \4\] ;:```\r\r/g
+
+    ]])
+endfunction
 
