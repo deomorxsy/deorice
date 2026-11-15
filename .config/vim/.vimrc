@@ -513,27 +513,23 @@ EOF
 endfunction
 
 "" ==========================
-"" import AllCustomHighlighter
+"" import [./after/syntax/all.vim]
 "" for syntax highlighting
 function! AllCustomHighlighter()
     import "./after/syntax/all.vim"
 endfunction
 
-"" =======================
-"" each newline is a space btw.
-"" arch: extra/telegram-desktop 7.4.0-1
-function! NewTlgMsgAutoformat()
-" :%s/^\[\([0-9][0-9]\) \([0-9][0-9]\) \([0-9][0-9][0-9][0-9]\) \([0-9][0-9]:[0-9][0-9]\)\] ;:/\r#### ```;, [\1\/\2\/\3 \4\]```\r\r/g
-
-    vim.command([[
-
-        :%s/^\[
-                \([0-9][0-9]\) [::space::] "1
-                \([0-9][0-9]\) [::space::] "2
-                \([0-9][0-9][0-9][0-9]\) [::space::] "3
-                \([0-9][0-9]:[0-9][0-9]\) [::space:: ] "4
-                \] ;:/\r#### ```\1\/\2\/\3 \4\] ;:```\r\r/g
-
-    ]])
+"" ==========================
+"" import [./rewriting/note-formats.vim]
+"" for regex in vimscript format
+function! AllCustomAutoFormat()
+    import "./rewriting/note-formats.vim"
 endfunction
 
+"" ==========================
+"" import [./rewriting/regex.lua]
+"" for regex with lua syntax
+"" (also interchangeable with neovim config)
+function! AllCustomLuaRegex()
+    import "./rewriting/regex.lua"
+endfunction
