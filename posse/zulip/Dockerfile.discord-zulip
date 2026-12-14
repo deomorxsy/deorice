@@ -1,0 +1,75 @@
+#FROM ghcr.io/zulip/zulip-server:main as zulip-server
+
+# ======================
+# 1. builder step
+# ======================
+FROM python:3.16-rc-alpine3.24 AS builder
+# alternate: python:3.16.0a2-alpine3.24
+
+ENV LANG C.UTF-8
+
+WORKDIR /app
+COPY ./scripts/rootless-oci.sh  /app/scripts/rootless-oci.sh
+
+RUN <<EOF
+
+# FUNCTION CALL 01: install dependencies
+if ! (MODE="install-deps-go" . "/app/scripts/rootless-oci.sh"); then
+
+cat <<EOL
+
+    |> [ERROR]: could not run the function [install-deps-go]
+    at the invoked script [/app/scripts/rootless-oci.sh].
+    Exiting now..."
+
+EOL
+return 1
+
+fi
+cat <<EOLPASS
+
+    |> [PASS]: successfully ran the function [install-deps-go]
+    at the invoked script [/app/scripts/rootless-oci.sh].
+    Proceeding..."
+
+EOLPASS
+
+# FUNCTION CALL 02: run routines
+if ! (MODE="core-routine" . "/app/scripts/zulip-discord.sh"); then
+
+cat <<EOL
+
+    |> [ERROR]: could not run the function [install-deps-go]
+    at the invoked script [/app/scripts/zulip-discord.sh].
+    Exiting now..."
+
+EOL
+return 1
+
+fi
+cat <<EOLPASS
+
+    |> [PASS]: successfully ran the function [install-deps-go]
+    at the invoked script [/app/scripts/zulip-discord.sh].
+    Proceeding..."
+
+EOLPASS
+
+
+EOF
+
+
+# ======================
+# 2. Relay Step
+# ======================
+FROM alpine:3.24 AS relay
+
+WORKDIR /tests
+COPY --from=builder "/app/test_result_*_.txt" "."
+
+# set command to be executed when the container starts
+ENTRYPOINT ["/bin/sh", "-c"]
+
+# set argument to be fed to the entrypoint
+#CMD ["apk upgrade && apk update && apk add dune ocaml musl-dev"]
+CMD ["cat /tests/test_result_*_.txt"]
