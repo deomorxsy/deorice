@@ -8,7 +8,11 @@ install_deps() {
 
 REQUIREMENTS_PATH="/app/requirements.txt"
 
-if [ -f "/app/requirements.txt" ]
+if ! [ -f "${REQUIREMENTS_PATH}" ]; then
+    echo "|> [ERROR]: requirements filepath [REQUIREMENTS_PATH=${REQUIREMENTS_PATH}] not found. Exiting now..."
+    return 1
+fi
+echo "|> [PASS]: successfully found the requirements filepath [REQUIREMENTS_PATH=${REQUIREMENTS_PATH}]. Proceeding..."
 
 # Install the basic required dependencies to run zulip
 apk upgrade --no-cache &&
@@ -30,35 +34,72 @@ apk add --no-cache \
     texlive-xetex
 
 
-WORKDIR /tests
-COPY ./requirements.txt .
+# WORKDIR /tests
+# COPY ./requirements.txt .
 
-ENV USER="myapp"
-WORKDIR "/home/${USER}/app"
+# ENV DIZU_USER="dizuapp"
+# WORKDIR "/home/${DIZU_USER}/app"
 
-RUN <<EOF
+DIZU_USER="dizuapp"
+DIZU_USER_HOME="/home/${DIZU_USER}/app"
+
+# this section is taken care by the flag [-h] of adduser.
+# Its better to pass the direct-style there.
+
+# if ! mkdir -p "${DIZU_USER_HOME}"; then
+#     echo "[ERROR]: could not create [DIZU_USER_HOME=${DIZU_USER_HOME}]. Exiting now..."
+#     return 1
+# fi
+# echo "[PASS]: successfully created [DIZU_USER_HOME=${DIZU_USER_HOME}]. Proceeding..."
+
 set -e
 
-addgroup -g 1000 -S "${USER}" && \
-adduser -s /bin/sh -u 1000 -G "${USER}" \
-    -h "/home/${USER}" -D "${USER}" && \
-su "${USER}" && \
+# addgroup
+if ! (addgroup -g 1000 -S "${DIZU_USER}"); then
+    echo "[ERROR]: could not run addgroup to add [DIZU_USER=${DIZU_USER}]. Exiting now..."
+    return 1
+fi
+echo "[PASS]: successfully ran addgroup to add [DIZU_USER=${DIZU_USER}]. Proceeding..."
+
+# adduser
+if ! (
+    adduser -s /bin/sh \
+        -u 1000 \
+        -G "${DIZU_USER}" \
+        -h "/home/${DIZU_USER}" \
+        -D "${DIZU_USER}"
+    ); then
+    echo "[ERROR]: could not run adduser to add [DIZU_USER=${DIZU_USER}]. Exiting now..."
+    return 1
+fi
+echo "[PASS]: successfully ran adduser to add [DIZU_USER=${DIZU_USER}]. Proceeding..."
+
+    -c
+(
+cat <<EOF
 pip3 install --user --upgrade pip virtualenv --break-system-packages && \
-export PATH=$HOME/.local/bin/:$PATH && \
+export PATH="$HOME/.local/bin/:$PATH" && \
 virtualenv venv && source ./venv/bin/activate && \
 python3 -m ensurepip --default-pip && \
-pip3 install --no-cache-dir -r ./requirements.txt && \
+pip3 install --no-cache-dir -r "${REQUIREMENTS_PATH}" && \
 
 deactivate
-
 EOF
+) | tee /app/pip3-runner.sh
 
+if ! su "${DIZU_USER}" -c /app/pip3-runner.sh; then
+    echo "[ERROR]: could not run [/app/pip3-runner.sh] under superuser [DIZU_USER=${DIZU_USER}]. Exiting now..."
+    return 1
+fi
+    echo "[PASS]: successfully ran [/app/pip3-runner.sh] under superuser [DIZU_USER=${DIZU_USER}]. Proceeding..."
 
-COPY . .
-RUN ls -allhtr
-RUN <<EOF
-python_tests() {
-for dir in /app/*; do
+}
+
+core_test() {
+
+ls -allhtr
+
+for dir in "/app/*"; do
     if [ -d $dir ]; then
     pytest "$dir" >> /app/test_result_"$(basename "$dir")"_.txt 2>&1
     cd - || return
@@ -66,16 +107,15 @@ for dir in /app/*; do
         echo "A file $dir was found. Skipping..."
     fi
 done
-}
 
-su "${USER}" && python_tests
-
-EOF
 
 }
 
 
 core_routine() {
+
+
+su "${DIZU_USER}" && python_tests
 
 #COPY ["./tests/system/go.sum", "./tests/system/go.mod", "."]
 #RUN go mod download
