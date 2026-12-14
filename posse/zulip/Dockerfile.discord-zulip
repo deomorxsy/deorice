@@ -8,8 +8,10 @@ FROM python:3.16-rc-alpine3.24 AS builder
 
 ENV LANG C.UTF-8
 
-WORKDIR /app
 COPY ./scripts/rootless-oci.sh  /app/scripts/rootless-oci.sh
+COPY ./requirements.txt /app/requirements.txt
+WORKDIR /app
+ENV DIZU_USER="dizuapp"
 
 RUN <<EOF
 
