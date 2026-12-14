@@ -4,8 +4,8 @@ POSSE: POst On yOur Own Site, Syndicate Elsewhere
 
 There is a form of manifest called POSSE,
 which follows the idea of people who either
-- .1): created blogs some time ago, or
-- .2): are interested in creating new blogs,
+.1): created blogs some time ago, or
+.2): are interested in creating new blogs,
 posting (PO) at a user-controlled service (S), and
 to sindicate (S) the post everywhere else (E),
 usually at descentralized microblogging platforms,
