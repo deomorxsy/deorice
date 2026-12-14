@@ -1,3 +1,7 @@
+"" initially intended to to work with
+"" the old jalvesaq/Vim-R.
+"" todo: bump the port to Lua and nvim API.
+
 if $TMUX == ''
     finish
 endif
